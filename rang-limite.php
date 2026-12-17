@@ -1,0 +1,1 @@
+<!DOCTYPE html><html><head><title>Rang limite des spécialités et des CHU aux EDN | EDN</title><meta http-equiv="refresh" content="0;url=https://loic.website/ECN/tableau-specialite.php"/></head><body></body></html>

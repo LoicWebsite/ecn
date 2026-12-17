@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <meta name="description" content="Simulateur en ligne pour choisir une spécialité d'internat - saisie des critères de sélection">
+    <meta name="description" content="Saisissez votre rang, l'année de référence, le type de spécialité, le lieu d'exercice ou la durée d'internat pour trouver les spécialités et CHU accessibles aux EDN.">
 
 	<?php
 		// favicons générés par https://realfavicongenerator.net
@@ -14,7 +14,7 @@
 		include "php/GoogleAnalytics.php";
 	?>
     
-    <title>Saisie des critères de sélection des spécialités</title>
+    <title>Critères de choix de spécialité et de CHU | EDN</title>
     
 	<?php
 		// styles nécessaires à l'application (bootstrap + fontawasome + ECN)

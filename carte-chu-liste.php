@@ -10,14 +10,14 @@
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <meta name="description" content="Simulateur en ligne pour choisir une spécialité d'internat - carte de France des CHU correspondant aux critères saisis">
+    <meta name="description" content="Visualisez sur une carte de France les CHU où candidater selon votre rang, votre année de référence et vos critères de choix d'internat aux EDN.">
 
 	<?php
 		include "php/favicon.php";
 		include "php/GoogleAnalytics.php";
 	?>
 
-    <title>Carte des CHU correspondants aux critères saisis</title>
+    <title>Carte de France des CHU selon vos critères | EDN</title>
 
 	<?php
 		include "php/style.php";

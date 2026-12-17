@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <meta name="description" content="Simulateur en ligne pour choisir une spécialité d'internat - tableau des spécialités et CHU accessibles en fonction du rang">
+    <meta name="description" content="Tableau des spécialités et des CHU accessibles aux EDN selon votre rang : rang du dernier admis, postes et CESP pour chaque combinaison.">
 
 	<?php
 		// favicons générés par https://realfavicongenerator.net
@@ -14,7 +14,7 @@
 		include "php/GoogleAnalytics.php";
 	?>
 
-    <title>tableau des spécialités correspondantes aux critères saisis</title>
+    <title>Tableau des spécialités et CHU selon votre rang | EDN</title>
 
 	<?php
 		// styles nécessaires à l'application (bootstrap + fontawasome + ECN)

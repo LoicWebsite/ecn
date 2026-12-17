@@ -1,10 +1,16 @@
+<?php
+	require_once "php/controleParametre.php";
+	require_once "php/fonctionECN.php";
+	$libelleSeo = getLibelleSpecialite($code);
+	$specialiteConnue = ($libelleSeo !== 'spécialité inconnue');
+?>
 <!doctype html>
 <html lang="fr">
   <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <meta name="description" content="Simulateur en ligne pour choisir une spécialité d'internat - détail d'une spécialité médicale ou chirurgicale">
+    <meta name="description" content="<?php echo $specialiteConnue ? escapeHtml("Postes, rang du dernier et CHU pour la spécialité " . $libelleSeo . " aux EDN : places ouvertes et rangs limites par CHU.") : "Détail d'une spécialité d'internat aux EDN : postes ouverts, rang du dernier admis et CHU concernés, d'après les arrêtés du Journal Officiel."; ?>">
 
 	<?php
 		// favicons générés par https://realfavicongenerator.net
@@ -14,7 +20,7 @@
 		include "php/GoogleAnalytics.php";
 	?>
     
-	<title>Description de la spécialité sélectionnée</title>
+	<title><?php echo $specialiteConnue ? escapeHtml("Spécialité " . $libelleSeo . " : postes, rangs et CHU | EDN") : "Détail d'une spécialité d'internat : postes et rangs | EDN"; ?></title>
 
 	<?php
 		// styles nécessaires à l'application (bootstrap + fontawasome + ECN)

@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <meta name="description" content="Simulateur en ligne pour choisir une spécialité d'internat - démographie des médecins">
+    <meta name="description" content="Age et répartition par tranches d'âge des médecins par spécialité, région et département : un indicateur de plus pour choisir sa spécialité d'internat.">
 
     <?php
 		// favicons générés par https://realfavicongenerator.net
@@ -14,7 +14,7 @@
 		include "php/GoogleAnalytics.php";
 	?>
 
-    <title>Démographie des médecins par spécialité</title>
+    <title>Démographie des médecins par spécialité et département | EDN</title>
 
  	<?php
 		// styles nécessaires à l'application (bootstrap + ECN)

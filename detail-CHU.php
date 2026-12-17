@@ -1,10 +1,13 @@
+<?php
+	require_once "php/controleParametre.php";
+?>
 <!doctype html>
 <html lang="fr">
   <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <meta name="description" content="Simulateur en ligne pour choisir une spécialité d'internat - Litse des spécialités pour un CHU">
+    <meta name="description" content="<?php echo $chu !== '' ? escapeHtml("Spécialités et postes d'internat accessibles à " . $chu . " aux EDN selon votre rang, avec le rang du dernier admis pour chaque spécialité.") : "Spécialités et postes d'internat accessibles dans un CHU aux EDN selon votre rang, avec le rang du dernier admis pour chaque spécialité."; ?>">
 
 	<?php
 		// favicons générés par https://realfavicongenerator.net
@@ -14,7 +17,7 @@
 		include "php/GoogleAnalytics.php";
 	?>
     
-	<title>Spécialités par CHU</title>
+	<title><?php echo $chu !== '' ? escapeHtml("Spécialités à " . $chu . " : postes et rangs limites | EDN") : "Spécialités par CHU : postes et rangs limites | EDN"; ?></title>
 
 	<?php
 		// styles nécessaires à l'application (bootstrap + fontawasome + ECN)

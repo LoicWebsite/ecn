@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <meta name="description" content="Simulateur en ligne pour choisir une spécialité d'internat - carte de France de la densité médicale">
+    <meta name="description" content="Carte de France de la densité de médecins pour 100 000 habitants, par département et par spécialité : repérez les territoires les mieux et les moins dotés.">
 
 	<?php
 		// favicons générés par https://realfavicongenerator.net
@@ -14,7 +14,7 @@
 		include "php/GoogleAnalytics.php";
 	?>
 
-    <title>Densité médicale</title>
+    <title>Carte de la densité médicale par spécialité | EDN</title>
     
 	<?php
 		// styles nécessaires à l'application (bootstrap + fontawasome + ECN)

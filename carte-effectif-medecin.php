@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <meta name="description" content="Simulateur en ligne pour choisir une spécialité d'internat - carte de France des effectifs médicaux">
+    <meta name="description" content="Carte de France du nombre de médecins en activité par département et par spécialité, pour mieux connaître les effectifs avant de choisir son internat.">
 
 	<?php
 		// favicons générés par https://realfavicongenerator.net
@@ -14,7 +14,7 @@
 		include "php/GoogleAnalytics.php";
 	?>
 
-    <title>Nombre de médecins</title>
+    <title>Carte des effectifs médicaux par spécialité | EDN</title>
     
 	<?php
 		// styles nécessaires à l'application (bootstrap + fontawasome + ECN)

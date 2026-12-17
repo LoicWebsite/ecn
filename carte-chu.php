@@ -1,10 +1,16 @@
+<?php
+	require_once "php/controleParametre.php";
+	require_once "php/fonctionECN.php";
+	$libelleSeo = getLibelleSpecialite($code);
+	$specialiteConnue = ($libelleSeo !== 'spécialité inconnue');
+?>
 <!doctype html>
 <html lang="fr">
   <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <meta name="description" content="Simulateur en ligne pour choisir une spécialité d'internat - carte de France des CHU pour une spécialité médicale ou chirurgicale">
+    <meta name="description" content="<?php echo $specialiteConnue ? escapeHtml("Carte de France des CHU proposant la spécialité " . $libelleSeo . " aux EDN, avec les postes et les rangs limites par CHU.") : "Carte de France des CHU proposant une spécialité médicale ou chirurgicale aux EDN, avec les postes et les rangs limites par CHU."; ?>">
 
 	<?php
 		// favicons générés par https://realfavicongenerator.net
@@ -14,7 +20,7 @@
 		include "php/GoogleAnalytics.php";
 	?>
 
-    <title>Carte des CHU</title>
+    <title><?php echo $specialiteConnue ? escapeHtml("Carte des CHU pour la spécialité " . $libelleSeo . " | EDN") : "Carte de France des CHU par spécialité | EDN"; ?></title>
     
 	<?php
 		// styles nécessaires à l'application (bootstrap + fontawasome + ECN)

@@ -31,7 +31,7 @@
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <meta name="description" content="Simulateur en ligne pour choisir une spécialité d'internat - liste des spécialités médicales ou chirurgicales">
+    <meta name="description" content="Liste des spécialités médicales et chirurgicales accessibles aux EDN selon votre rang, avec le nombre de postes et le rang du dernier admis.">
 
 	<?php
 		// favicons générés par https://realfavicongenerator.net
@@ -44,7 +44,7 @@
 		include "php/canonical.php";
 	?>
 
-    <title>Liste des spécialités correspondantes aux critères saisis</title>
+    <title>Liste des spécialités accessibles selon votre rang | EDN</title>
 
 	<?php
 		// styles nécessaires à l'application (bootstrap + fontawasome + ECN)
