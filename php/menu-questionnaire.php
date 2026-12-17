@@ -18,27 +18,20 @@
     <div id="menu" class="collapse navbar-collapse">
         <ul class="navbar-nav mr-auto">
             <li id="specialites" class="nav-item">
-                <a class="nav-link" href="choix-specialite-chu-celine-ecn.php#specialite">Spécialité</a>
+                <a class="nav-link" href="specialites-classification.php">Spécialités</a>
             </li>
-            <li class="nav-item dropdown">
-                <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownSimulateur" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                    Simulateur Excel
-                </a>
-                <div class="dropdown-menu bg-secondary dropdown-dark" aria-labelledby="navbarDropdownSimulateur">
-                    <a class="dropdown-item" href="choix-specialite-chu-celine-ecn.php#telecharger">Télécharger</a>
-                    <a class="dropdown-item" href="choix-specialite-chu-celine-ecn.php#apercu">Aperçu</a>
-                    <a class="dropdown-item" href="choix-specialite-chu-celine-ecn.php#qui">Pour qui</a>
-                    <a class="dropdown-item" href="choix-specialite-chu-celine-ecn.php#fonctionnement">Fonctionnement</a>
-                </div>
+            <li class="nav-item">
+                <a class="nav-link" href="simulateur-excel.php">Simulateur Excel</a>
             </li>
             <li class="nav-item">
                 <a class="nav-link" href="questionnaire-choix-specialite.php">Simulateur en Ligne</a>
             </li>
             <li class="nav-item dropdown">
                 <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownDemographie" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                    Démographie
+                    Statistiques
                 </a>
                 <div class="dropdown-menu bg-secondary dropdown-dark" aria-labelledby="navbarDropdownDemographie">
+                    <a class="dropdown-item" href="statistiques-postes.php">Évolution des postes</a>
                     <a class="dropdown-item" href="demographie-medecin.php">Pyramide des âges</a>
                     <a class="dropdown-item" href="carte-densite-medecin.php">Densité médicale</a>
                     <a class="dropdown-item" href="carte-effectif-medecin.php">Nombre de médecins</a>
@@ -85,22 +78,23 @@
             { pattern: "liste-specialite.php", selector: '.nav-link[href="questionnaire-choix-specialite.php"]' },
             { pattern: "liste-CHU.php", selector: '.nav-link[href="questionnaire-choix-specialite.php"]' },
             { pattern: "detail-CHU.php", selector: '.nav-link[href="questionnaire-choix-specialite.php"]' },
+            { pattern: "comparer-specialites.php", selector: '.nav-link[href="questionnaire-choix-specialite.php"]' },
+            { pattern: "carte-chu-liste.php", selector: '.nav-link[href="questionnaire-choix-specialite.php"]' },
             { pattern: "carte-chu.php", selector: '.nav-link[href="questionnaire-choix-specialite.php"]' },
             { pattern: "detail-specialite-questionnaire.php", selector: '.nav-link[href="questionnaire-choix-specialite.php"]' },
             { pattern: "tableau-specialite.php", selector: '.nav-link[href="questionnaire-choix-specialite.php"]' },
             { pattern: "tableau-poste.php", selector: '.nav-link[href="questionnaire-choix-specialite.php"]' },
             { pattern: "tableau-cesp.php", selector: '.nav-link[href="questionnaire-choix-specialite.php"]' },
-            { pattern: "#specialite", selector: '.nav-link[href="choix-specialite-chu-celine-ecn.php#specialite"]' },
-            { pattern: "#telecharger", selector: '.dropdown-item[href="choix-specialite-chu-celine-ecn.php#telecharger"]' },
-            { pattern: "#apercu", selector: '.dropdown-item[href="choix-specialite-chu-celine-ecn.php#apercu"]' },
-            { pattern: "#qui", selector: '.dropdown-item[href="choix-specialite-chu-celine-ecn.php#qui"]' },
-            { pattern: "#fonctionnement", selector: '.dropdown-item[href="choix-specialite-chu-celine-ecn.php#fonctionnement"]' },
+            { pattern: "specialites-classification.php", selector: '.nav-link[href="specialites-classification.php"]' },
+            { pattern: "simulateur-excel.php", selector: '.nav-link[href="simulateur-excel.php"]' },
             { pattern: "#propos", selector: '.nav-link[href="choix-specialite-chu-celine-ecn.php#propos"]' },
             { pattern: "#contact", selector: '.nav-link[href="choix-specialite-chu-celine-ecn.php#contact"]' }, 
-            { pattern: "detail-specialite-simulateur.php", selector: '.nav-link[href="choix-specialite-chu-celine-ecn.php#specialite"]' },
-            { pattern: "carte-chu-simulateur.php", selector: '.nav-link[href="choix-specialite-chu-celine-ecn.php#specialite"]' },
+            { pattern: "detail-specialite-simulateur.php", selector: '.nav-link[href="specialites-classification.php"]' },
+            { pattern: "carte-chu-simulateur.php", selector: '.nav-link[href="specialites-classification.php"]' },
+            { pattern: "statistiques-postes.php", selector: '.dropdown-item[href="statistiques-postes.php"]' },
             { pattern: "demographie-medecin.php", selector: '.dropdown-item[href="demographie-medecin.php"]' },
             { pattern: "carte-densite-medecin.php", selector: '.dropdown-item[href="carte-densite-medecin.php"]' },
+            { pattern: "carte-densite-medecin-DREES.php", selector: '.dropdown-item[href="carte-densite-medecin.php"]' },
             { pattern: "carte-effectif-medecin.php", selector: '.dropdown-item[href="carte-effectif-medecin.php"]' },
         ];
         

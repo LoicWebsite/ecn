@@ -97,36 +97,14 @@
         include "php/fonctionCarte.php";
     ?>
     
-    <header id="chemin">
-        <h1 class="h3" style="text-align:center; margin-top:60px;">Effectifs médicaux</h1>
-        <div class="container" style="margin-top: 20px;">
-            <div class="row align-items-center">
-                <div class="col-auto flex-grow-1" aria-label="breadcrumb">
-                    <ol class="breadcrumb mb-0">
-                        <li class="breadcrumb-item">
-                        <a href="choix-specialite-chu-celine-ecn.php">
-                            <i class="bi bi-house-door-fill"></i>
-                        </a>
-                        </li>
-                        <li class="breadcrumb-item active" aria-current="page">Effectifs</li>
-                    </ol>
-                </div>
-                <div class="col-auto">
-                    <div class="d-flex flex-nowrap">
-                        <button class="btn btn-primary btn-sm mr-2 btn-same-width" onclick="demographie()" title="Affichage de la pyramide des ages des médecins">
-                            <i class="bi bi-bar-chart-fill"></i>&nbsp; &nbsp; Ages
-                        </button>
-                        <button class="btn btn-primary btn-sm mr-2 btn-same-width" onclick="densite()" title="Affichage de la densité médicale">
-                            <i class="bi bi-geo-alt-fill"></i>&nbsp; &nbsp; Densité
-                        </button>
-                        <button class="btn btn-secondary btn-sm btn-same-width" disabled title="Affichage du nombre de médecins">
-                            <i class="bi bi-people-fill"></i>&nbsp; &nbsp; Effectifs
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </header>
+    <?php
+        $filPage = [['libelle' => 'Statistiques']];
+        $titrePage = "Effectifs médicaux";
+        $etapePage = "Nombre de médecins";
+        include "php/entete-page.php";
+        $ongletDemographie = 'effectifs';
+        include "php/navigation-demographie.php";
+    ?>
 
     <div class="container">
 
@@ -224,6 +202,7 @@
     </div>
     
     <footer style='margin-top:40px; margin-bottom:80px;'>
+        <p class="text-center"><a class="retour-accueil" href="choix-specialite-chu-celine-ecn.php">&larr; Retour à l'accueil</a></p>
     </footer>
 
     <?php

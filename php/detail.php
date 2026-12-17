@@ -25,7 +25,9 @@
 	$rangFilterExpression = getRangFilterExpression($cesp);
 
 	// résumé de la spécialité
-	include "php/resume-specialite-dynamique.php";
+	if (empty($presentationDetailQuestionnaire)) {
+		include "php/resume-specialite-dynamique.php";
+	}
 	$CodeSpecialite = isset($CodeSpecialite) ? $CodeSpecialite : $code;
 	$anneeReference = $rangMode['year'];
 	$anneePoste = getRangDisplayPosteYear($db, $reference);
@@ -36,7 +38,7 @@
 	// préparation de la requête pour la table Rang
 
 	$where = " WHERE Specialite.Type <> ''
-		AND COALESCE(rangPoste.Poste, 0) > 0";
+		AND " . getPostesDisponiblesCondition($cesp, $rang);
 
 	if (($type <> "") and ($type <> "typeIndifferent")) {
 		if ($type == "medico-chirurgical") {
@@ -67,6 +69,10 @@
 		$where = $where . " AND DureeInternat = $internat";
 	}
 
+	if ($groupe <> "groupeIndifferent") {
+		$where = $where . " AND Groupe = '" . $groupe . "'";
+	}
+
 	if (($benefice <> "") and ($benefice <> "beneficeIndifferent")) {
 		if ($benefice == "benefice60") {$where = $where . " AND Benefice <= 60000";}
 		elseif ($benefice == "benefice100") {$where = $where . " AND Benefice >= 60000 AND Benefice <= 100000";}
@@ -87,6 +93,7 @@
 	// requête pour compter le nombres de postes et de CESP
 	$nbPoste = 0;
 	$nbCESP = 0;
+	$rangCespUtiliseEnRemplacement = false;
 
 	$sql = "SELECT Specialite.CodeSpecialite,
 				SUM(COALESCE(rangPoste.Poste, 0)) AS totalPoste,
@@ -102,6 +109,7 @@
 			" . $whereSpecialite . " AND Specialite.CodeSpecialite=:codeSpecialite;";
 	if ($debug) echo "SQL POSTE = " . $sql ."<br/>";
 	try {
+		$rangCespUtiliseEnRemplacement = hasRangCespRemplacement($db, $cesp, $rang, $anneePoste, $anneeReference, $where . " AND Specialite.CodeSpecialite = :codeSpecialite", [':codeSpecialite' => $CodeSpecialite]);
 		$stmt = $db->prepare($sql);
 		$stmt->execute([
 			':anneePoste' => $anneePoste,
@@ -150,17 +158,45 @@
 		$montant = new NumberFormatter("fr-FR", NumberFormatter::DECIMAL);
 		
 		// titre de la page
-		echo "<h2 class='h5' style='text-align:left;'>". $result->rowCount() . " CHU possibles en " . $libelleSpecialite;
-		if (($rang > "") and ($rang <> 0) and ($rang <> "rangIndifferent")) {
-			echo " pour un rang de " . $montant->format($rang) . " en " . $reference;
+		if (!empty($presentationDetailQuestionnaire)) {
+			$nombreChu = $result->rowCount();
+			include "php/resume-resultats-chu.php";
+			echo "<p><button class='btn btn-secondary btn-sm' disabled title='Affichage des CHU en liste'>en liste &nbsp; <i class='bi bi-list-ul' aria-hidden='true'></i></button>";
+			echo " &nbsp; <button class='btn btn-primary btn-sm' onclick='carte()' title='Affichage des CHU sur une carte de France'>en carte &nbsp; <i class='bi bi-geo-alt-fill' aria-hidden='true'></i></button></p>";
+		} else {
+			echo "<h2 class='h5' style='text-align:left;'>". $result->rowCount() . " CHU possibles";
+			if (($rang > "") and ($rang <> 0) and ($rang <> "rangIndifferent")) {
+				echo " pour un rang de " . $montant->format($rang) . " en " . $reference;
+			}
+			if ($cesp == "on") {
+				echo " en CESP";
+			}
+			echo "</h2><br/>";
 		}
-		if ($cesp == "on") {
-			echo " en CESP";
-		}
-		echo "</h2><br/>";
 		if ($rangCespDisponible) {
-			$paramsModeRang = ['code' => $code, 'specialite' => $specialite, 'rang' => $rang, 'reference' => $reference, 'type' => $type, 'cesp' => $cesp, 'lieu' => $lieu, 'internat' => $internat, 'benefice' => $benefice, 'depuis' => $depuis];
+			$paramsModeRang = ['code' => $code, 'specialite' => $specialite, 'rang' => $rang, 'reference' => $reference, 'type' => $type, 'cesp' => $cesp, 'lieu' => $lieu, 'internat' => $internat, 'benefice' => $benefice, 'groupe' => $groupe, 'depuis' => $depuis, 'origine' => $origine];
 			echo renderRangModeSelector($paramsModeRang, $rangMode['mode']);
+		}
+
+		if (!empty($presentationDetailQuestionnaire)) {
+			include "php/resume-specialite-dynamique.php";
+		}
+
+		// évolution des postes et des rangs de la spécialité
+		include "php/evolution-specialite.php";
+
+		$lignesCHU = $result->fetchAll(PDO::FETCH_ASSOC);
+		$dernierMax = 0;
+		$nombreRangsDisponibles = 0;
+		foreach ($lignesCHU as $ligneCHU) {
+			$rangAffiche = intval($afficherDernierCesp ? $ligneCHU['DernierCESPRef'] : $ligneCHU['DernierRef']);
+			if ($rangAffiche > 0) {
+				$nombreRangsDisponibles++;
+				$dernierMax = max($dernierMax, $rangAffiche);
+			}
+		}
+		if ($nombreRangsDisponibles > 1) {
+			echo "<p class='small text-muted mb-2'>En surbrillance : rang du dernier" . ($afficherDernierCesp ? " CESP" : "") . " le plus élevé parmi les CHU affichés.</p>";
 		}
 
 		// en tête du tableau
@@ -171,7 +207,7 @@
 		$libelleDernier = $libellesTooltip['dernier'];
 		$libellePoste = $libellesTooltip['poste'];
 		$libelleCesp = $libellesTooltip['cesp'];
-		echo "<th style='width:20%'> ".$montant->format($nbPoste)." postes " . escapeHtml($libellePoste) . " <br/><i class='bi bi-info-circle-fill' data-toggle='tooltip' data-html='true' title='Le nombre de postes est issu de l&apos;arrêté publié par le Journal Officiel.<br/>L&apos;année correspond à l&apos;année de publication au Journal Officiel.<br/>Le nombre de postes exclut les CESP.<br/>Les CHU avec zéro poste dans cette spécialité ne sont pas affichés.'></i></th>";
+		echo "<th style='width:20%'> ".$montant->format($nbPoste)." postes " . escapeHtml($libellePoste) . " <br/><i class='bi bi-info-circle-fill' data-toggle='tooltip' data-html='true' title='Le nombre de postes est issu de l&apos;arrêté publié par le Journal Officiel.<br/>L&apos;année correspond à l&apos;année de publication au Journal Officiel.<br/>Le nombre de postes exclut les CESP.<br/>Les CHU sans poste hors CESP ni poste CESP dans cette spécialité ne sont pas affichés.'></i></th>";
 		$infoTooltipRang = "À partir de 2024, il s&apos;agit du rang limite par groupe de spécialités.<br>Auparavant c&apos;était le rang limite national par spécialité.";
 		if ($rangCespDisponible) {
 			$infoTooltipRang .= "<br/>" . getRangModeTooltipDescription();
@@ -183,11 +219,11 @@
 		echo "</tr></thead>\n";
 		echo "<tbody>";
 
-		// récupération des rangs à afficher
-		while ($row = $result->fetch(PDO::FETCH_ASSOC)) {
+		foreach ($lignesCHU as $row) {
 			extract($row);
 			$href = "";
-			echo "<tr>";
+			$estDernier = ($nombreRangsDisponibles > 1) && (intval($afficherDernierCesp ? $DernierCESPRef : $DernierRef) === $dernierMax);
+			echo $estDernier ? "<tr style='background-color:#f1f5fa;'>" : "<tr>";
 			$dernierPrincipalValeur = intval($DernierRef);
 			$dernierCespValeur = intval($DernierCESPRef);
 			$dernierValeur = $afficherDernierCesp ? $dernierCespValeur : $dernierPrincipalValeur;
@@ -195,8 +231,9 @@
 			$cespValeur = intval($CESPRef);
 			$dernier = ($dernierValeur > 0) ? $montant->format($dernierValeur) : "-";
 			$tooltipRangs = " data-toggle='tooltip' data-html='true' title='Dernier " . escapeHtml($anneeReference) . " : " . escapeHtml($dernierPrincipalValeur > 0 ? $montant->format($dernierPrincipalValeur) : "0") . "<br/>Dernier CESP " . escapeHtml($anneeReference) . " : " . escapeHtml($dernierCespValeur > 0 ? $montant->format($dernierCespValeur) : "0") . "'";
-			echo "<td style='padding-left:5%;' " . $href . ">" . $CHU . "</td><td class='text-center' " . $href . ">" . $montant->format($posteValeur) . "</td>";
-			echo "<td class='text-center' " . $tooltipRangs . $href . ">" . $dernier .  "</td>";
+			$mentionCesp = ($posteValeur === 0 && $cespValeur > 0) ? " <small class='text-muted'>(CESP uniquement)</small>" : "";
+			echo "<td style='padding-left:5%;' " . $href . ">" . $CHU . $mentionCesp . "</td><td class='text-center' " . $href . ">" . $montant->format($posteValeur) . "</td>";
+			echo "<td class='text-center' " . $tooltipRangs . $href . ">" . ($estDernier ? "<strong>" . $dernier . "</strong>" : $dernier) .  "</td>";
 			$libelleCespCellule = ($cespValeur == 0) ? "" : $montant->format($cespValeur);
 			echo "<td class='derniereColonne text-center' " . $href . ">" . $libelleCespCellule . "</td>";
 			echo "<td class='milieu'></td>";

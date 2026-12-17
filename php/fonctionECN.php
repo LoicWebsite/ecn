@@ -134,9 +134,8 @@ function getRangYearColumns($db) {
  * @return int Année source du rang principal.
  */
 function getRangDisplayYear($db, $referenceYear) {
-	// Règle métier : le rang du dernier admis peut ne pas être publié pour
-	// l'année choisie. On affiche alors le dernier rang de l'année précédente
-	// connue, et les écrans doivent reprendre cette année dans leur libellé.
+	// Les rangs peuvent être publiés après les postes : leur année source est
+	// résolue séparément et doit être indiquée dans les libellés correspondants.
 	$years = getRangYearColumns($db);
 	$source = resolveYearSource($years['Dernier'], $referenceYear);
 	return ($source['year'] !== null) ? $source['year'] : intval($referenceYear);
@@ -148,9 +147,8 @@ function getRangDisplayYear($db, $referenceYear) {
  * @return int Année source des postes/CESP.
  */
 function getRangDisplayPosteYear($db, $referenceYear) {
-	// Les postes et les CESP suivent la même année que la sélection lorsque
-	// les données existent. Pour une référence ancienne sans postes/CESP,
-	// on utilise la dernière année disponible, indépendamment de l'année du rang.
+	// La source des postes/CESP peut différer de celle des rangs.
+	// Si aucune année antérieure n'existe, resolveYearSource utilise la plus récente disponible.
 	$years = getRangYearColumns($db);
 	$poste = resolveYearSource($years['Poste'], $referenceYear);
 	$cesp = resolveYearSource($years['CESP'], $referenceYear);
@@ -193,7 +191,9 @@ function getRangDisplayMode($db, $referenceYear, $requestedMode = null, $yearCol
 }
 
 /** Retourne l'expression SQL du rang utilisé pour filtrer l'accessibilité.
- * Le filtre CESP utilise le rang CESP quand il existe, sinon le rang principal.
+ * Un rang CESP nul ou égal à zéro est remplacé par le rang principal :
+ * c'est un repère de filtrage, pas une estimation du rang CESP réel.
+ * Garder cette règle alignée avec getRangComparaison() pour les cartes et tableaux.
  * @param string $cespFilter État du filtre « CESP uniquement ».
  * @return string Expression SQL sûre, limitée aux colonnes connues.
  */
@@ -202,6 +202,46 @@ function getRangFilterExpression($cespFilter) {
 		return 'COALESCE(NULLIF(rangDernier.DernierCESP, 0), rangDernier.Dernier)';
 	}
 	return 'rangDernier.Dernier';
+}
+
+/** Recherche les rangs de remplacement parmi les postes considérés avant le filtre de rang.
+ * L'avertissement reste nécessaire si ce rang a servi à exclure un résultat.
+ * $where doit contenir les autres critères, mais pas le filtre de rang.
+ */
+function hasRangCespRemplacement($db, $cesp, $rang, $anneePoste, $anneeReference, $where, $params = []) {
+	if ($cesp !== 'on' || !is_numeric($rang) || $rang <= 0) {
+		return false;
+	}
+	$sql = "SELECT 1 FROM Rang rangPoste
+		INNER JOIN Specialite ON Specialite.CodeSpecialite = rangPoste.CodeSpecialite
+		LEFT JOIN Rang rangDernier ON rangDernier.CodeSpecialite = rangPoste.CodeSpecialite
+			AND rangDernier.CHU = rangPoste.CHU AND rangDernier.Annee = :anneeReference
+		" . $where . " AND rangPoste.Annee = :anneePoste
+		AND COALESCE(rangDernier.DernierCESP, 0) = 0
+		AND COALESCE(rangDernier.Dernier, 0) > 0 LIMIT 1";
+	$stmt = $db->prepare($sql);
+	$stmt->execute(array_merge($params, [':anneePoste' => $anneePoste, ':anneeReference' => $anneeReference]));
+	return $stmt->fetchColumn() !== false;
+}
+
+/** Condition de présence des postes pour les requêtes utilisant l'alias rangPoste.
+ * Sans rang, inclure aussi les CHU ayant uniquement des postes CESP.
+ * Avec un rang hors filtre CESP, ces postes ne suffisent pas à rendre le CHU accessible.
+ * Garder cette condition alignée avec postesDisponibles(), sa contrepartie PHP.
+ */
+function getPostesDisponiblesCondition($cespFilter, $rang) {
+	if ($cespFilter !== 'on' && $rang !== 'rangIndifferent' && $rang > 0) {
+		return 'COALESCE(rangPoste.Poste, 0) > 0';
+	}
+	return '(COALESCE(rangPoste.Poste, 0) > 0 OR COALESCE(rangPoste.CESP, 0) > 0)';
+}
+
+/** Même règle de présence des postes pour les cartes et tableaux calculés en PHP. */
+function postesDisponibles($poste, $posteCesp, $cespFilter, $rang) {
+	if ($cespFilter !== 'on' && $rang !== 'rangIndifferent' && $rang > 0) {
+		return intval($poste) > 0;
+	}
+	return intval($poste) > 0 || intval($posteCesp) > 0;
 }
 
 /** Contrepartie PHP de getRangFilterExpression(), pour la coloration et les comptages.
@@ -227,7 +267,7 @@ function getRangComparaison($dernier, $dernierCesp, $cespFilter) {
 function renderRangModeSelector($params, $mode) {
 	$fields = [
 		'code', 'specialite', 'chu', 'rang', 'reference', 'type', 'cesp',
-		'lieu', 'internat', 'benefice', 'depuis', 'page'
+		'lieu', 'internat', 'benefice', 'groupe', 'depuis', 'origine', 'page'
 	];
 	$html = "<form method='get' class='d-flex align-items-center flex-wrap mb-3' aria-label='Mode de rang'>";
 	foreach ($fields as $field) {
@@ -364,7 +404,97 @@ function getRangRowsBySpecialiteForYears($db, $anneePoste, $anneeReference) {
 	return $rowsBySpecialite;
 }
 
-/** Résout une année source selon la priorité exact, précédente la plus récente, puis disponible.
+/** Première année du classement par groupe de spécialités (EDN) : les rangs antérieurs (ECN, national) ne sont pas comparables. */
+const ANNEE_PREMIER_EDN = 2024;
+
+/** Charge l'évolution annuelle d'une spécialité : postes (hors CESP) et rang du dernier admis.
+ * @param PDO $db Connexion à la base ECN.
+ * @param string $codeSpecialite Code de la spécialité.
+ * @return array Lignes `annee`, `postes` (null si non publié) et `dernier` (rang max tous CHU, null si absent), triées par année.
+ */
+function getEvolutionSpecialite($db, $codeSpecialite) {
+	$sql = "SELECT Annee,
+				MAX(Poste IS NOT NULL) AS hasPoste,
+				SUM(COALESCE(Poste, 0)) AS postes,
+				MAX(NULLIF(Dernier, 0)) AS dernier
+			FROM Rang
+			WHERE CodeSpecialite = :codeSpecialite
+			GROUP BY Annee
+			ORDER BY Annee";
+	$stmt = $db->prepare($sql);
+	$stmt->execute([':codeSpecialite' => $codeSpecialite]);
+	$lignes = [];
+	while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+		$lignes[] = [
+			'annee' => intval($row['Annee']),
+			'postes' => ((int)$row['hasPoste'] === 1) ? intval($row['postes']) : null,
+			'dernier' => ($row['dernier'] !== null) ? intval($row['dernier']) : null
+		];
+	}
+	return $lignes;
+}
+
+/** Calcule l'évolution du nombre de postes (hors CESP) par rapport à l'année précédente.
+ * Les critères de choix (type, lieu, bénéfice…) sont appliqués aux deux années, mais pas le filtre de rang.
+ * @param PDO $db Connexion à la base ECN.
+ * @param int $anneePoste Année des postes affichés.
+ * @param string $regroupement Colonne de regroupement : `CodeSpecialite` ou `CHU`.
+ * @param string $where Clause WHERE des critères (alias Specialite et rangPoste), commençant par « WHERE ».
+ * @return array Par valeur de regroupement : `courant`, `precedent` et `pourcentage` (arrondi). Absent si l'année précédente n'a pas de postes.
+ */
+function getVariationPostes($db, $anneePoste, $regroupement = 'CodeSpecialite', $where = '') {
+	$colonne = ($regroupement === 'CHU') ? 'rangPoste.CHU' : 'rangPoste.CodeSpecialite';
+	$criteres = ($where !== '') ? preg_replace('/^\s*WHERE /', ' AND ', $where) : '';
+	$sql = "SELECT " . $colonne . " AS cle, rangPoste.Annee, SUM(COALESCE(rangPoste.Poste, 0)) AS postes
+			FROM Rang rangPoste
+			INNER JOIN Specialite ON Specialite.CodeSpecialite = rangPoste.CodeSpecialite
+			WHERE rangPoste.Annee IN (:anneePoste, :anneePrecedente)
+			" . $criteres . "
+			GROUP BY " . $colonne . ", rangPoste.Annee";
+	$stmt = $db->prepare($sql);
+	$stmt->execute([':anneePoste' => intval($anneePoste), ':anneePrecedente' => intval($anneePoste) - 1]);
+	$totaux = [];
+	while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+		$totaux[$row['cle']][intval($row['Annee'])] = intval($row['postes']);
+	}
+	$variations = [];
+	foreach ($totaux as $cle => $parAnnee) {
+		$courant = $parAnnee[intval($anneePoste)] ?? 0;
+		$precedent = $parAnnee[intval($anneePoste) - 1] ?? 0;
+		if ($precedent > 0 && $courant > 0) {
+			$variations[$cle] = [
+				'courant' => $courant,
+				'precedent' => $precedent,
+				'pourcentage' => intval(round(100 * ($courant - $precedent) / $precedent))
+			];
+		}
+	}
+	return $variations;
+}
+
+/** Retourne le badge HTML de variation des postes, placé à droite de la cellule (la cellule doit être en position:relative).
+ * @param array|null $variation Entrée de getVariationPostes().
+ * @param int $anneePoste Année des postes affichés.
+ * @return string HTML du badge, vide si aucune variation n'est calculable.
+ */
+function renderVariationPostes($variation, $anneePoste) {
+	if ($variation === null) {
+		return "";
+	}
+	$pct = $variation['pourcentage'];
+	if ($pct > 0) {
+		$symbole = "&#9650; +" . $pct . " %"; $couleur = "#4f9a63";
+	} elseif ($pct < 0) {
+		$symbole = "&#9660; " . $pct . " %"; $couleur = "#c0645c";
+	} else {
+		$symbole = "= 0 %"; $couleur = "#6c757d";
+	}
+	$titre = "Évolution des postes correspondant à vos critères (hors CESP, hors filtre de rang)<br/>" . intval($anneePoste) . " : " . $variation['courant'] . " &bull; " . (intval($anneePoste) - 1) . " : " . $variation['precedent'];
+	return "<small style='position:absolute; right:6px; top:50%; transform:translateY(-50%); color:" . $couleur . "; white-space:nowrap;' data-toggle='tooltip' data-html='true' title='" . $titre . "'>" . $symbole . "</small>";
+}
+
+/** Résout une année source : année exacte, précédente la plus récente, sinon dernière disponible.
+ * Le dernier repli peut donc être postérieur à l'année demandée.
  * @param int[] $years Années où la source existe.
  * @param mixed $referenceYear Année demandée.
  * @return array Année source, ou `null` si aucune source n'existe.
@@ -426,6 +556,15 @@ function getLibelleType ($type) {
 		case "transversal" :		$libelle = "médecine transversale"; break;
 	}
 	return $libelle;
+}
+
+/** Traduit la clé d'un groupe de spécialités en libellé (liste définie dans controleParametre.php).
+ * @param string $groupe Clé du groupe.
+ * @return string Libellé ou « indifférent ».
+ */
+function getLibelleGroupe ($groupe) {
+	global $groupesSpecialite;
+	return $groupesSpecialite[$groupe] ?? "indifférent";
 }
 
 /** Traduit l'état du filtre CESP en libellé utilisateur.

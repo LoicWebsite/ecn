@@ -62,7 +62,7 @@
 	</style>
 
   </head>
-  <body id="hautdepage">
+  <body id="hautdepage" class="presentation-detail">
 
 	<?php
 		// menu de l'application, contrôle des paramètres et fonctions communes
@@ -74,44 +74,17 @@
 		// ouverture de la base de données
 		$db = openDatabase();
 		$rangYearColumns = getRangYearColumns($db);
+		$rangMode = getRangDisplayMode($db, $reference, null, $rangYearColumns);
 		$anneeRang = getRangDisplayYear($db, $reference);
 		$rangSources = resolveAnnualRangSources($rangYearColumns, intval($reference));
 		$anneePoste = $rangSources['poste']['year'] ?? intval($reference);
 		$anneeCesp = $rangSources['cesp']['year'] ?? intval($reference);
 	?>
 
-	<!-- chemin de navigation -->
-	<nav id="chemin">
-		<div class="row" style='margin-top:80px;'>
-			<div class="col-sm" aria-label="breadcrumb">
-			  <ol class="breadcrumb">
-				<li class="breadcrumb-item"><a href="choix-specialite-chu-celine-ecn.php"><i class="bi bi-house-door-fill"></i></a></li>
-				<li class="breadcrumb-item"><a href="#" onclick="questionnaire()">Critère</a></li>
-				<?php 
-					if ($depuis == "tableau") {
-						echo "<li class='breadcrumb-item'><a href='#' onclick='tableau()'>Spécialité</a></li>";
-					} else {
-						echo "<li class='breadcrumb-item'><a href='#' onclick='liste()'>Spécialité</a></li>";
-					}
-				?>
-				<li class="breadcrumb-item active" aria-current="page">CHU</li>
-			  </ol>
-			</div>
-			<div class="col-sm">
-				<p style='padding:10px;'>
-					<button class="btn btn-primary btn-sm" onclick="detail()" title="Affichage des CHU en liste"> en liste &nbsp; <i class="bi bi-list-ul"></i></button>
-					&nbsp;&nbsp;&nbsp;<button class="btn btn-secondary btn-sm" onclick="" title="Affichage des CHU sur une carte de France" disabled> en carte &nbsp; <i class="bi bi-geo-alt-fill"></i></button>
-				</p>
-			</div>
-			<div class="col-xl">
-			</div>
-		</div>
-	</nav>
-	
-	<!-- résumé de la spécialité -->
-	<?php 				
-		include "php/resume-specialite-dynamique.php";
-		$CodeSpecialite = isset($CodeSpecialite) ? $CodeSpecialite : $code;
+	<?php
+		include "php/fil-specialite.php";
+		include "php/entete-page.php";
+		$CodeSpecialite = $code;
 	?>
 
 	<!-- titre -->	
@@ -132,6 +105,7 @@
 			$rangRows = getRangRowsWide($db, $CodeSpecialite);
 			$montant = new NumberFormatter("fr-FR", NumberFormatter::DECIMAL);
 			$nbCHU = 0;
+			$rangCespUtiliseEnRemplacement = false;
 			$i = 0;
 			
 			// récupération des rangs à mémoriser dans un tableau
@@ -152,7 +126,7 @@
 				$listePoste[] = $poste;
 				$listeCesp[] = $libelleCesp;
 	
-				// comptage des chu accessibles selon le critère cesp et rang s'il y a au moins 1 poste
+				// Comptage des CHU correspondant aux critères et aux postes disponibles.
 				if ($cesp == "on") {
 					if (($libelleCesp != null) and ($libelleCesp > 0 )) {
 						$cespOk = true;
@@ -173,7 +147,10 @@
 					$rangOk = true;
 				}
 
-				if (($rangOk) and ($cespOk) and ($poste > 0)) {
+				if ($cespOk && postesDisponibles($poste, $libelleCesp, $cesp, $rang) && intval($dernierCesp) === 0 && intval($dernierPrincipal) > 0) {
+					$rangCespUtiliseEnRemplacement = true;
+				}
+				if (($rangOk) and ($cespOk) and postesDisponibles($poste, $libelleCesp, $cesp, $rang)) {
 					$nbCHU += 1;
 				}
 
@@ -181,15 +158,14 @@
 			}
 			
 			// titre de la page
-			echo "<h2 class='h5' style='text-align:left;'>". $nbCHU . " CHU possibles en " . $libelleSpecialite;
-			if (($rang != "rangIndifferent") and ($rang <> 0)) {
-				echo " pour un rang de " . $montant->format($rang) . " en " . $anneeRang;
-			}
-			if ($cesp == "on") {
-				echo " en CESP";
-			}
-			echo "</h2><br/>";
- 			echo "<p style='margin-bottom:0'>En <span style='color:blue;'>bleu</span> les CHU accessibles avec vos critères.</p>";
+			$nombreChu = $nbCHU;
+			include "php/resume-resultats-chu.php";
+			echo "<p><button class='btn btn-primary btn-sm' onclick='detail()' title='Affichage des CHU en liste'>en liste &nbsp; <i class='bi bi-list-ul' aria-hidden='true'></i></button>";
+			echo " &nbsp; <button class='btn btn-secondary btn-sm' disabled title='Affichage des CHU sur une carte de France'>en carte &nbsp; <i class='bi bi-geo-alt-fill' aria-hidden='true'></i></button></p>";
+			$presentationDetailQuestionnaire = true;
+			include "php/resume-specialite-dynamique.php";
+			include "php/evolution-specialite.php";
+ 			echo "<p style='margin-bottom:0'>En <span style='color:blue;'>bleu</span> les CHU accessibles avec vos critères. Certains postes sont réservés aux CESP.</p>";
 
 			if ($debug) {
 				var_dump($listeCHU);
@@ -232,18 +208,28 @@
 	<!-- retour en arrière vers le formulaire -->
 	<footer style='margin-top:40px; margin-bottom:80px;'>
 		<br/>
+		<?php
+			if ($depuis == "statistiques") {
+				echo "<p class='text-center'><button class='btn btn-primary btn-retour' onclick='statistiques()'>&larr;&nbsp; Retour à l&apos;évolution des postes</button></p>";
+			} else {
+		?>
 		<p class=text-center>
 		<?php
-			if ($depuis == "tableau") {
-				echo "<button class='btn btn-primary' onclick='tableau()'>&larr;&nbsp; Retour aux spécialités</button>";
+			if ($depuis == "comparer") {
+				echo "<button class='btn btn-primary btn-retour' onclick='comparer()'>&larr;&nbsp; Retour à la comparaison</button>";
+			} elseif ($depuis == "tableau") {
+				echo "<button class='btn btn-primary btn-retour' onclick='tableau()'>&larr;&nbsp; Retour aux résultats : spécialités</button>";
 			} else {
-				echo "<button class='btn btn-primary' onclick='liste()'>&larr;&nbsp; Retour aux spécialités</button>";
+				echo "<button class='btn btn-primary btn-retour' onclick='liste()'>&larr;&nbsp; Retour aux résultats : spécialités</button>";
 			}
 		?>
 		</p>
-		<p class=text-center>
-			<button class="btn btn-primary" onclick="questionnaire()">&#10072;&larr;&nbsp; Retour aux critères</button>
-		</p>
+		<?php if ($origine !== 'accueil') { ?>
+		<p class="text-center"><button class="btn btn-primary btn-retour" onclick="questionnaire()">&larr; Retour aux critères</button></p>
+		<?php } ?>
+		<?php } ?>
+		<?php include "php/retour-classification.php"; ?>
+		<p class="text-center"><a class="retour-accueil" href="choix-specialite-chu-celine-ecn.php">&larr; Retour à l'accueil</a></p>
 	</footer>
 
 	<?php
@@ -260,32 +246,44 @@
 
 	<!-- navigation -->
 	<script>
+		function comparer() {
+			<?php
+				echo "window.location.href=" . json_encode(buildSafeUrl('comparer-specialites.php', array_merge(['rang' => $rang, 'reference' => $reference, 'type' => $type, 'cesp' => $cesp, 'lieu' => $lieu, 'internat' => $internat, 'benefice' => $benefice, 'groupe' => $groupe], getRangModeQueryParam($rangMode['mode'])))) . ";";
+			?>
+		}
 
 		//pour basculer sur l'affichage en tableau
 		function tableau() {
 			<?php
-				echo "window.location.href=" . json_encode(buildSafeUrl('tableau-specialite.php', ['code' => $code, 'rang' => $rang, 'reference' => $reference, 'type' => $type, 'cesp' => $cesp, 'lieu' => $lieu, 'internat' => $internat, 'benefice' => $benefice])) . ";";
+				echo "window.location.href=" . json_encode(buildSafeUrl('tableau-specialite.php', array_merge(['code' => $code, 'rang' => $rang, 'reference' => $reference, 'type' => $type, 'cesp' => $cesp, 'lieu' => $lieu, 'internat' => $internat, 'benefice' => $benefice, 'groupe' => $groupe, 'origine' => $origine], getRangModeQueryParam($rangMode['mode'])))) . ";";
 			?>
 		}
 
 		// pour retourner au détail format liste
 		function detail() {
 			<?php
-				echo "window.location.href=" . json_encode(buildSafeUrl('detail-specialite-questionnaire.php', ['code' => $code, 'rang' => $rang, 'reference' => $reference, 'type' => $type, 'cesp' => $cesp, 'lieu' => $lieu, 'internat' => $internat, 'benefice' => $benefice, 'depuis' => $depuis])) . ";";
+				echo "window.location.href=" . json_encode(buildSafeUrl('detail-specialite-questionnaire.php', array_merge(['code' => $code, 'rang' => $rang, 'reference' => $reference, 'type' => $type, 'cesp' => $cesp, 'lieu' => $lieu, 'internat' => $internat, 'benefice' => $benefice, 'groupe' => $groupe, 'depuis' => $depuis, 'origine' => $origine], getRangModeQueryParam($rangMode['mode'])))) . ";";
 			?>
 		}
 
 		// pour retourner à la liste des résultats
 		function liste() {
 			<?php
-				echo "window.location.href=" . json_encode(buildSafeUrl('liste-specialite.php', ['code' => $code, 'rang' => $rang, 'reference' => $reference, 'type' => $type, 'cesp' => $cesp, 'lieu' => $lieu, 'internat' => $internat, 'benefice' => $benefice])) . ";";
+				echo "window.location.href=" . json_encode(buildSafeUrl('liste-specialite.php', array_merge(['code' => $code, 'rang' => $rang, 'reference' => $reference, 'type' => $type, 'cesp' => $cesp, 'lieu' => $lieu, 'internat' => $internat, 'benefice' => $benefice, 'groupe' => $groupe, 'origine' => $origine], getRangModeQueryParam($rangMode['mode'])))) . ";";
+			?>
+		}
+
+		// pour retourner à la page d'évolution des postes
+		function statistiques() {
+			<?php
+				echo "window.location.href=" . json_encode(buildSafeUrl('statistiques-postes.php', ['code' => $code])) . ";";
 			?>
 		}
 
 		// pour retourner au questionnaire
 		function questionnaire() {
 			<?php
-				echo "window.location.href=" . json_encode(buildSafeUrl('questionnaire-choix-specialite.php', ['code' => $code, 'rang' => $rang, 'reference' => $reference, 'type' => $type, 'cesp' => $cesp, 'lieu' => $lieu, 'internat' => $internat, 'benefice' => $benefice])) . ";";
+				echo "window.location.href=" . json_encode(buildSafeUrl('questionnaire-choix-specialite.php', ['code' => $code, 'rang' => $rang, 'reference' => $reference, 'type' => $type, 'cesp' => $cesp, 'lieu' => $lieu, 'internat' => $internat, 'benefice' => $benefice, 'groupe' => $groupe, 'origine' => $origine])) . ";";
 			?>
 		}
 	</script>

@@ -153,6 +153,21 @@ td {
   background: none; 
 }
 
+.retour-accueil {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	padding: 0 .75rem;
+}
+
+footer > p + p > .retour-accueil {
+	margin-top: 1.5rem;
+}
+
+.btn-retour {
+	min-height: 44px;
+}
+
 .rang-mode-switch-control {
 	position:relative;
 	display:inline-flex;
@@ -208,6 +223,185 @@ td {
 .rang-mode-switch-input:focus + .rang-mode-switch {
 	outline:2px solid #343a40;
 	outline-offset:2px;
+}
+
+.entete-page {
+	padding-top:80px;
+}
+
+.volet-criteres {
+	margin-bottom:1.5rem;
+	border:1px solid #d7dbe0;
+	border-radius:.25rem;
+}
+
+.volet-criteres > button {
+	min-height:48px;
+	color:#343a40;
+	background:#f8f9fa;
+}
+
+.volet-criteres > button:hover {
+	background:#e9ecef;
+}
+
+.volet-criteres > button::after {
+	content:"+";
+	margin-left:1rem;
+	font-size:1.35rem;
+	font-weight:600;
+	line-height:1;
+}
+
+.volet-criteres > button[aria-expanded="true"]::after {
+	content:"−";
+}
+
+.volet-criteres > .collapse > .row {
+	margin:0;
+	padding:1rem 0;
+	border-top:1px solid #d7dbe0;
+}
+
+.presentation-detail #resume {
+	max-width:none;
+	padding:0;
+	margin:0 0 .75rem;
+}
+
+.presentation-detail #resume .volet-specialite,
+.presentation-detail #evolution-specialite {
+	border:1px solid #d7dbe0;
+	border-radius:.25rem;
+}
+
+.presentation-detail #evolution-specialite {
+	max-width:none !important;
+	margin:0 0 1.5rem !important;
+}
+
+.presentation-detail .volet-specialite > button,
+.presentation-detail #evolution-specialite > button {
+	min-height:48px;
+	color:#343a40;
+	background:#f8f9fa;
+}
+
+.presentation-detail .volet-specialite > button:hover,
+.presentation-detail #evolution-specialite > button:hover {
+	background:#e9ecef;
+}
+
+.presentation-detail .volet-specialite > button:focus-visible,
+.presentation-detail #evolution-specialite > button:focus-visible,
+.volet-criteres > button:focus-visible {
+	outline:2px solid #0056b3;
+	outline-offset:2px;
+}
+
+.presentation-detail .volet-specialite > button > .bi-chevron-down,
+.presentation-detail #evolution-chevron {
+	display:none;
+}
+
+.presentation-detail .volet-specialite > button::after,
+.presentation-detail #evolution-specialite > button::after {
+	content:"+";
+	flex-shrink:0;
+	margin-left:1rem;
+	font-size:1.35rem;
+	font-weight:600;
+	line-height:1;
+}
+
+.presentation-detail .volet-specialite > button[aria-expanded="true"]::after,
+.presentation-detail #evolution-specialite > button[aria-expanded="true"]::after {
+	content:"−";
+}
+
+.presentation-detail .resume-identity-grid {
+	padding:.8rem;
+	border:1px solid #d7dbe0;
+}
+
+.presentation-detail .resume-chronologie {
+	table-layout:fixed;
+	border:1px solid #d7dbe0;
+}
+
+.presentation-detail .resume-chronologie th,
+.presentation-detail .resume-chronologie td {
+	position:static;
+	border:0;
+	padding:.5rem;
+	font-size:.85rem;
+	overflow-wrap:anywhere;
+}
+
+.presentation-detail .resume-chronologie thead th {
+	background:#f1f3f5;
+	color:#343a40;
+}
+
+.presentation-detail .resume-chronologie thead th:nth-child(-n+3) {
+	width:14%;
+}
+
+.presentation-detail .resume-chronologie .resume-periode th {
+	background:#e9ecef;
+	color:#343a40;
+	text-align:left;
+}
+
+.presentation-detail .resume-chronologie .resume-annee th,
+.presentation-detail .resume-chronologie .resume-annee td {
+	border-top:1px dotted #bbb;
+	color:darkslategray;
+	background:#fff;
+	text-align:center;
+}
+
+.presentation-detail .resume-chronologie-chu {
+	display:block;
+	color:#626b70;
+}
+
+@media (max-width:767px) {
+	.presentation-detail .resume-chronologie,
+	.presentation-detail .resume-chronologie tbody,
+	.presentation-detail .resume-chronologie .resume-periode,
+	.presentation-detail .resume-chronologie .resume-periode th {
+		display:block;
+	}
+
+	.presentation-detail .resume-chronologie thead {
+		display:none;
+	}
+
+	.presentation-detail .resume-chronologie .resume-annee {
+		display:grid;
+		grid-template-columns:repeat(2, minmax(0, 1fr));
+		padding:.5rem;
+		border-top:1px dotted #bbb;
+	}
+
+	.presentation-detail .resume-chronologie .resume-annee th,
+	.presentation-detail .resume-chronologie .resume-annee td {
+		border:0;
+		padding:.2rem;
+		text-align:left;
+	}
+
+	.presentation-detail .resume-chronologie .resume-annee th {
+		grid-column:1 / -1;
+	}
+
+	.presentation-detail .resume-chronologie .resume-annee td::before {
+		content:attr(data-label) " : ";
+		display:block;
+		color:#626b70;
+		font-size:.8rem;
+	}
 }
 
 .resume-specialite {

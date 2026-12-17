@@ -80,7 +80,24 @@ $allowed_types = ["chirurgie","medico-chirurgical","organe","transversal"];
 $allowed_lieux = ["hopital","ville","autre"];
 $allowed_internat = [3,4,5,6];
 $allowed_benefices = ["benefice60","benefice100","benefice140","benefice500"];
-$allowed_depuis = ["liste","tableau"];
+$allowed_depuis = ["liste","tableau","statistiques","comparer"];
+// Groupes de spécialités (le rang est propre à chaque groupe depuis 2024) : clé stockée dans Specialite.Groupe => libellé
+$groupesSpecialite = [
+    'chirurgie-1' => "Chirurgie 1 (tête et cou)",
+    'chirurgie-2' => "Chirurgie 2 (hors tête et cou)",
+    'aigu' => "Médecine de l'aigu",
+    'investigation-1' => "Médecine d'investigation 1",
+    'investigation-2' => "Médecine d'investigation 2",
+    'sante-publique' => "Santé publique - Santé au travail - Médecine légale",
+    'endocrino-gyneco' => "Endocrinologie - Gynécologie médicale",
+    'transversales' => "Spécialités médicales transversales",
+    'psy-neuro-mpr' => "Psychiatrie - Neurologie - MPR",
+    'pediatrie' => "Pédiatrie",
+    'hemato-onco-hge' => "Hématologie - Oncologie - Hépato-gastroentérologie",
+    'cardio-pneumo-nephro' => "Médecine cardiovasculaire - vasculaire - Pneumologie - Néphrologie",
+    'medecine-generale' => "Médecine générale",
+];
+$allowed_groupes = array_keys($groupesSpecialite);
 
 // --- PARAMETRES FILTRES / SECURISES ---
 
@@ -125,9 +142,19 @@ $benefice = isset($_GET['benefice']) && in_array($_GET['benefice'], $allowed_ben
     ? $_GET['benefice']
     : "beneficeIndifferent";
 
+// Groupe de spécialités
+$groupe = isset($_GET['groupe']) && in_array($_GET['groupe'], $allowed_groupes, true)
+    ? $_GET['groupe']
+    : "groupeIndifferent";
+
 // Depuis
 $depuis = isset($_GET['depuis']) && in_array($_GET['depuis'], $allowed_depuis)
     ? $_GET['depuis']
     : "liste";
+
+// Page d'origine pour adapter le fil d'Ariane et les boutons de retour
+$origine = isset($_GET['origine']) && in_array($_GET['origine'], ['accueil', 'classification'], true)
+    ? $_GET['origine']
+    : '';
 
 ?>

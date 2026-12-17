@@ -3,9 +3,9 @@
 -- https://www.phpmyadmin.net/
 --
 -- Hôte : localhost
--- Généré le : mar. 29 sep. 2026 à 08:00
+-- Généré le : jeu. 17 déc. 2026 à 13:41
 -- Version du serveur : 5.5.61-38.13-log
--- Version de PHP : 8.3.19
+-- Version de PHP : 8.3.37
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -106,7 +106,8 @@ CREATE TABLE `Specialite` (
   `Type` varchar(9) COLLATE utf8_roman_ci DEFAULT NULL,
   `Nature` varchar(12) COLLATE utf8_roman_ci DEFAULT NULL,
   `Lieu` varchar(7) COLLATE utf8_roman_ci DEFAULT NULL,
-  `DureeInternat` int(1) DEFAULT NULL
+  `DureeInternat` int(1) DEFAULT NULL,
+  `Groupe` varchar(25) COLLATE utf8_roman_ci DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_roman_ci;
 
 --

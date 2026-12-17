@@ -60,7 +60,7 @@
 	</style>
 
   </head>
-  <body id="hautdepage">
+  <body id="hautdepage" class="presentation-detail">
 
 	<?php
 		// menu de l'application, contrôle des paramètres et fonctions communes
@@ -70,25 +70,12 @@
 		include_once "php/fonctionCarte.php";
 	?>
 
-	<!-- chemin de navigation -->
-	<nav id="chemin">
-		<div class="row" style='margin-top:80px;'>
-			<div class="col-sm" aria-label="breadcrumb">
-			  <ol class="breadcrumb">
-				<li class="breadcrumb-item"><a href="choix-specialite-chu-celine-ecn.php#specialite"><i class="bi bi-house-door-fill"></i></a></li>
-				<li class="breadcrumb-item active" aria-current="page">CHU</li>
-			  </ol>
-			</div>
-			<div class="col-sm">
-				<p style='padding:10px;'>
-					<button class="btn btn-primary btn-sm" onclick="detail()" title="Affichage des CHU en liste"> en liste &nbsp; <i class="bi bi-list-ul"></i></button>
-					&nbsp;&nbsp;&nbsp;<button class="btn btn-secondary btn-sm" onclick="" title="Affichage des CHU sur une carte de France" disabled> en carte &nbsp; <i class="bi bi-geo-alt-fill"></i></button>
-				</p>
-			</div>
-			<div class="col-xl">
-			</div>
-		</div>
-	</nav>
+	<?php
+		$filPage = [['libelle' => 'Spécialités', 'action' => 'home()']];
+		$titrePage = 'CHU pour la spécialité : ' . getLibelleSpecialite($code);
+		$etapePage = getLibelleSpecialite($code);
+		include "php/entete-page.php";
+	?>
 	
 	<!-- résumé de la spécialité -->
 	<?php 				
@@ -100,9 +87,7 @@
 		$anneePoste = $rangSources['poste']['year'] ?? intval($reference);
 		$anneeCesp = $rangSources['cesp']['year'] ?? intval($reference);
 
-		// affichage du résumé de la spécialité
-		include "php/resume-specialite-dynamique.php";
-		$CodeSpecialite = isset($CodeSpecialite) ? $CodeSpecialite : $code;
+		$CodeSpecialite = $code;
 	?>
 
 	<!-- titre -->	
@@ -123,6 +108,7 @@
 			$rangRows = getRangRowsWide($db, $CodeSpecialite);
 			$montant = new NumberFormatter("fr-FR", NumberFormatter::DECIMAL);
 			$nbCHU = 0;
+			$rangCespUtiliseEnRemplacement = false;
 			$i = 0;
 			
 			// récupération des rangs à mémoriser dans un tableau
@@ -142,7 +128,7 @@
 				$listeDernierCESP[] = $dernierCesp;
 				$listeRangCompare[] = getRangComparaison($dernierPrincipal, $dernierCesp, $cesp);
 	
-				// comptage des chu accessibles selon le critère cesp et rang s'il y a au moins 1 poste
+				// Comptage des CHU correspondant aux critères et aux postes disponibles.
 				if ($cesp == "on") {
 					if (($cespReference != null) and ($cespReference > 0 )) {
 						$cespOk = true;
@@ -163,7 +149,10 @@
 					$rangOk = true;
 				}
 
-				if (($rangOk) and ($cespOk) and ($posteReference > 0)) {
+				if ($cespOk && postesDisponibles($posteReference, $cespReference, $cesp, $rang) && intval($dernierCesp) === 0 && intval($dernierPrincipal) > 0) {
+					$rangCespUtiliseEnRemplacement = true;
+				}
+				if (($rangOk) and ($cespOk) and postesDisponibles($posteReference, $cespReference, $cesp, $rang)) {
 					$nbCHU += 1;
 				}
 
@@ -171,14 +160,14 @@
 			}
 			
 			// titre de la page
-			echo "<h2 class='h5' style='text-align:left;'>". $nbCHU . " CHU possibles en " . $libelleSpecialite;
-			if (($rang != "rangIndifferent") and ($rang <> 0)) {
-				echo " pour un rang de " . $montant->format($rang) . " en " . $anneeRang;
-			}
-			if ($cesp == "on") {
-				echo " en CESP";
-			}
-			echo "</h2><br/>";
+			$nombreChu = $nbCHU;
+			include "php/resume-resultats-chu.php";
+			echo "<p><button class='btn btn-primary btn-sm' onclick='detail()' title='Affichage des CHU en liste'>en liste &nbsp; <i class='bi bi-list-ul' aria-hidden='true'></i></button>";
+			echo " &nbsp; <button class='btn btn-secondary btn-sm' disabled title='Affichage des CHU sur une carte de France'>en carte &nbsp; <i class='bi bi-geo-alt-fill' aria-hidden='true'></i></button></p>";
+			$presentationDetailQuestionnaire = true;
+			include "php/resume-specialite-dynamique.php";
+			include "php/evolution-specialite.php";
+			echo "<p style='margin-bottom:0'>En <span style='color:blue;'>bleu</span> les CHU accessibles avec vos critères. Certains postes sont réservés aux CESP.</p>";
 
 			if ($debug) {
 				var_dump($listeCHU);
@@ -222,8 +211,9 @@
 	<footer style='margin-top:40px; margin-bottom:80px;'>
 		<br/>
 		<p class=text-center>
-			<button class="btn btn-primary" onclick="home()">&#10072;&larr;&nbsp; Retour</button>
+			<button class="btn btn-primary btn-retour" onclick="home()">&larr;&nbsp; Retour à la liste des spécialités</button>
 		</p>
+		<p class="text-center"><a class="retour-accueil" href="choix-specialite-chu-celine-ecn.php">&larr; Retour à l'accueil</a></p>
 	</footer>
 
 	<?php
@@ -244,14 +234,14 @@
 		//pour basculer sur l'affichage en liste
 		function detail() {
 			<?php
-				echo "window.location.href=" . json_encode(buildSafeUrl('detail-specialite-simulateur.php', ['specialite' => $specialite, 'rang' => $rang, 'reference' => $reference, 'type' => $type, 'cesp' => $cesp, 'lieu' => $lieu, 'internat' => $internat, 'benefice' => $benefice])) . ";";
+				echo "window.location.href=" . json_encode(buildSafeUrl('detail-specialite-simulateur.php', ['code' => $code, 'specialite' => $specialite, 'rang' => $rang, 'reference' => $reference, 'type' => $type, 'cesp' => $cesp, 'lieu' => $lieu, 'internat' => $internat, 'benefice' => $benefice, 'groupe' => $groupe])) . ";";
 			?>
 		}
 
 		// pour retourner à la page principale
 		function home() {
 			<?php
-				echo "window.location.href='choix-specialite-chu-celine-ecn.php#specialite';";
+				echo "window.location.href='specialites-classification.php';";
 			?>
 		}
 	</script>

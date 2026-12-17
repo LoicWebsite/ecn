@@ -11,7 +11,9 @@
 	 * @return mixed Résultat du rendu, selon le type de carte.
 	 */
 	function afficherVille ($page, $CHU, $libelleCHU, $libelleVille, $cx, $cy, $xTexte, $yTexte) {
-		if ($page == 'poste') {
+		if ($page == 'liste') {
+			return afficherVilleListeCHU ($CHU, $libelleCHU, $libelleVille, $cx, $cy, $xTexte, $yTexte);
+		} elseif ($page == 'poste') {
 			return afficherVilleCHU ($CHU, $libelleCHU, $libelleVille, $cx, $cy, $xTexte, $yTexte);
 		} else {
 			return afficherDepartement($CHU, $libelleCHU, $libelleVille, $cx, $cy, $xTexte, $yTexte);
@@ -130,8 +132,10 @@
 		$libelleDernierCESPSafe = htmlspecialchars((string)$libelleDernierCESP, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 		$libellePosteSafe = htmlspecialchars((string)$libellePoste, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 		$libelleCespSafe = htmlspecialchars((string)$libelleCesp, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-		if (($rangOk) and ($cespOk) and ($libellePoste > 0)) {
-			 echo "<a data-html='true' title='" . $libelleCHUSafe . "<br/>" . $libelleSpecialiteSafe . "<br/>" . " <strong>accessible</strong><hr>Dernier <small>en " . $anneeDernierSafe . "</small> : " . $libelleDernierPrincipalSafe . "<br/>Dernier CESP <small>en " . $anneeDernierSafe . "</small> : " . $libelleDernierCESPSafe . "<br/>poste <small>en " . $anneePosteSafe . "</small> : " . $libellePosteSafe . "<br/>CESP <small>en " . $anneeCespSafe . "</small> : " . $libelleCespSafe . "'>";
+		$accessible = $rangOk && $cespOk && postesDisponibles($libellePoste, $libelleCesp, $GLOBALS['cesp'], $GLOBALS['rang']);
+		if ($accessible) {
+			$statut = ($libellePoste <= 0 && $libelleCesp > 0) ? 'accessible uniquement en CESP' : 'accessible';
+			 echo "<a data-html='true' title='" . $libelleCHUSafe . "<br/>" . $libelleSpecialiteSafe . "<br/> <strong>" . $statut . "</strong><hr>Dernier <small>en " . $anneeDernierSafe . "</small> : " . $libelleDernierPrincipalSafe . "<br/>Dernier CESP <small>en " . $anneeDernierSafe . "</small> : " . $libelleDernierCESPSafe . "<br/>poste <small>en " . $anneePosteSafe . "</small> : " . $libellePosteSafe . "<br/>CESP <small>en " . $anneeCespSafe . "</small> : " . $libelleCespSafe . "'>";
 			echo "<circle cx='" . $cx . "' cy='" . $cy . "' r='5' stroke='gray' stroke-width='1' fill='white' />";
 		} else {
 			echo "<a data-html='true' title='" . $libelleCHUSafe . "<br/>" . $libelleSpecialiteSafe . "<br/>" . " <strong>non accessible</strong><hr>Dernier <small>en " . $anneeDernierSafe . "</small> : " . $libelleDernierPrincipalSafe . "<br/>Dernier CESP <small>en " . $anneeDernierSafe . "</small> : " . $libelleDernierCESPSafe . "<br/>poste <small>en " . $anneePosteSafe . "</small> : " . $libellePosteSafe . "<br/>CESP <small>en " . $anneeCespSafe . "</small> : " . $libelleCespSafe . "'>";
@@ -141,7 +145,7 @@
 		// affichage des noms de ville composé avec 1 tiret sur 2 lignes centrées, sauf pour AP-HP et AP-HM
 		$positionTiret = strpos($libelleVille, "-");
 		if (($positionTiret) and (strlen($libelleVille) > 5)) {
-			if (($rangOk) and ($cespOk) and ($libellePoste > 0)) {
+			if ($accessible) {
 				echo "<text class='accessible' text-anchor='middle'>";
 			} else {
 				echo "<text text-anchor='middle'>";
@@ -150,7 +154,7 @@
 			echo "<tspan x='". $xTexte . "' dy='19'>" . substr($libelleVille, $positionTiret + 1) . "</tspan>";
 			echo "</text>";
 		} else {
-			if (($rangOk) and ($cespOk) and ($libellePoste > 0)) {
+			if ($accessible) {
 				echo "<text class='accessible' x='" . $xTexte . "' y='" . $yTexte . "'>" . $libelleVille . "</text>";
 			} else {
 				echo "<text x='" . $xTexte . "' y='" . $yTexte . "'>" . $libelleVille . "</text>";
@@ -160,5 +164,51 @@
 		echo "</a>";		
 
 		return "/n";
+	}
+
+	/** Affiche un CHU de la carte globale (CHU correspondant aux critères, toutes spécialités confondues).
+	 * Le clic ouvre le détail du CHU. Utilise les globales $listeCHU, $listePoste, $listeCesp et $anneePoste.
+	 * @param string $CHU Identifiant du CHU en base.
+	 * @param string $libelleCHU Libellé du tooltip.
+	 * @param string $libelleVille Libellé affiché sur la carte.
+	 * @param string $cx Coordonnée horizontale du marqueur.
+	 * @param string $cy Coordonnée verticale du marqueur.
+	 * @param string $xTexte Coordonnée horizontale du libellé.
+	 * @param string $yTexte Coordonnée verticale du libellé.
+	 * @return void
+	 */
+	function afficherVilleListeCHU ($CHU, $libelleCHU, $libelleVille, $cx, $cy, $xTexte, $yTexte) {
+		$montant = new NumberFormatter("fr-FR", NumberFormatter::DECIMAL);
+		$i = array_search($CHU, $GLOBALS['listeCHU']);
+		$correspond = ($i !== false);
+		$safe = function ($valeur) {
+			return htmlspecialchars((string)$valeur, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+		};
+
+		$titre = $safe($libelleCHU);
+		if ($correspond) {
+			$titre .= "<hr>" . $safe($montant->format($GLOBALS['listePoste'][$i])) . " postes <small>en " . $safe($GLOBALS['anneePoste']) . "</small>";
+			if (intval($GLOBALS['listeCesp'][$i]) > 0) {
+				$titre .= "<br/>CESP : " . $safe($montant->format($GLOBALS['listeCesp'][$i]));
+			}
+		} else {
+			$titre .= "<hr>ne correspond pas aux critères";
+		}
+
+		echo "<style> hr { background-color: white; margin: 6px; } </style>";
+		echo "<a data-html='true' data-chu='" . $safe($CHU) . "' title='" . $titre . "'>";
+		echo "<circle cx='" . $cx . "' cy='" . $cy . "' r='5' stroke='gray' stroke-width='1' fill='white' />";
+
+		$classe = $correspond ? " class='accessible'" : "";
+		$positionTiret = strpos($libelleVille, "-");
+		if (($positionTiret) and (strlen($libelleVille) > 5)) {
+			echo "<text" . $classe . " text-anchor='middle'>";
+			echo "<tspan x='" . $xTexte . "' y='" . $yTexte . "'>" . substr($libelleVille, 0, $positionTiret + 1) . "</tspan>";
+			echo "<tspan x='" . $xTexte . "' dy='19'>" . substr($libelleVille, $positionTiret + 1) . "</tspan>";
+			echo "</text>";
+		} else {
+			echo "<text" . $classe . " x='" . $xTexte . "' y='" . $yTexte . "'>" . $libelleVille . "</text>";
+		}
+		echo "</a>";
 	}
 ?>

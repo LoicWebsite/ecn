@@ -26,28 +26,35 @@
 
 	<?php
 		include "php/menu-questionnaire.php";
-	?>
 
-	<nav style='margin-top:80px;' aria-label="breadcrumb">
-	  <ol class="breadcrumb">
-		<li class="breadcrumb-item"><a href="choix-specialite-chu-celine-ecn.php"><i class="bi bi-house-door-fill"></i></a></li>
-		<li class="breadcrumb-item active" aria-current="page">Critère</li>
-	  </ol>
-	</nav>
-
-	<?php
 		// récupération-contrôle des paramètres
 		require_once "php/controleParametre.php";
+		if (isset($_GET['depuis']) && $_GET['depuis'] === 'classification') {
+			$origine = 'classification';
+		}
+	?>
+
+	<?php
+		$filPage = [];
+		if ($origine === 'classification') {
+			$filPage[] = ['libelle' => 'Groupes', 'href' => 'specialites-classification.php?vue=groupe'];
+		}
+		$titrePage = "Critères de choix";
+		$etapePage = "Critères";
+		include "php/entete-page.php";
 	?>
 
 	<div id="questionnaire" class="container">
 
 		<!-- formulaire -->
 		<form action="liste-specialite.php" method="GET">
+			<?php if ($origine === 'classification') { ?>
+			<input type="hidden" name="origine" value="classification">
+			<?php } ?>
 
 			<!-- critères -->
 			<div class="border p-2">
-				<h1 class="h4" style="text-align:left;">1 - Saisissez vos critères de choix</h1>
+				<h2 class="h4" style="text-align:left;">1 - Saisissez vos critères de choix</h2>
 				<br/>
 		
 				<!-- rang visé -->
@@ -116,6 +123,30 @@
 					</div>
 					<div class="col-md-1">
 						<i class="bi bi-info-circle-fill" data-toggle="tooltip" data-html="true" title="L'année de référence sert à afficher le rang du dernier de cette année là (c'est le rang limite publié au Journal Officiel après les affectations définitives). Elle correspond à l'année de publication au Journal Officiel (par exemple 2024 se lit comme l'année 2024-2025).<br/>L'année sert également à filtrer les spécialités et CHU accessibles lorsque le &apos;Rang ECN&apos; est saisi."></i>
+					</div>
+				</div>
+
+				<!-- groupe de spécialités -->
+				<br/>
+				<div class="row">
+					<div class="col-md-1">
+					</div>
+					<div class="col">
+						Groupe de spécialités :
+					</div>
+					<div class="col">
+						<select class="custom-select" id="groupe" name="groupe" aria-describedby="info-rang-groupe">
+							<option id="groupeIndifferent" value="groupeIndifferent" selected>indifférent</option>
+							<?php
+								foreach ($groupesSpecialite as $cle => $libelleGroupe) {
+									echo "<option id='groupe-" . escapeHtml($cle) . "' value='" . escapeHtml($cle) . "'>" . escapeHtml($libelleGroupe) . "</option>";
+								}
+							?>
+						</select>
+						<small id="info-rang-groupe" class="form-text text-muted" role="status" hidden>Depuis 2024, votre rang dépend du groupe de spécialités. Choisissez le groupe correspondant pour interpréter les résultats.</small>
+					</div>
+					<div class="col-md-1">
+						<i class="bi bi-info-circle-fill" data-toggle="tooltip" data-html="true" title="Depuis 2024, le rang à l&apos;EDN est propre à chaque groupe de spécialités : un même rang n&apos;a pas la même valeur d&apos;un groupe à l&apos;autre.<br/>Choisir un groupe permet de ne voir que les spécialités et CHU de ce groupe, et de comparer correctement votre rang."></i>
 					</div>
 				</div>
 
@@ -268,7 +299,9 @@
 
 	</div>
 
-	<footer style='margin-top:80px;'>
+	<footer style='margin-top:80px; margin-bottom:80px;'>
+		<?php include "php/retour-classification.php"; ?>
+		<p class="text-center"><a class="retour-accueil" href="choix-specialite-chu-celine-ecn.php">&larr; Retour à l'accueil</a></p>
 	</footer>
 
 	<?php
@@ -282,7 +315,7 @@
 		
 		// positionnement des select et radio à partir des paramètres passés à l'URL
 		<?php
-			if (($rang <> "") and ($rang <> "0")) {echo "document.getElementById('rang').value = '" . $rang . "';";}
+			if (is_numeric($rang) && $rang > 0) {echo "document.getElementById('rang').value = '" . $rang . "';";}
 			if ($reference <> "") {echo "document.getElementById('an".$reference."').checked = true;";}
 			if ($type <> "") {echo "document.getElementById('".$type."').selected = true;";}
 			if ($cesp == "on") {echo "document.getElementById('cesp').checked = true;";}
@@ -295,8 +328,25 @@
 				}
 			}
 			if ($benefice <> "") {echo "document.getElementById('".$benefice."').selected = true;";}
+			if ($groupe <> "groupeIndifferent") {echo "document.getElementById('groupe-" . $groupe . "').selected = true;";}
 		?>
 
+			function actualiserInfoRangGroupe() {
+				var rang = document.getElementById('rang').valueAsNumber;
+				var reference = document.querySelector('input[name="reference"]:checked');
+				var groupe = document.getElementById('groupe').value;
+				document.getElementById('info-rang-groupe').hidden = !(rang > 0 && reference && Number(reference.value) >= 2024 && groupe === 'groupeIndifferent');
+			}
+			document.getElementById('rang').addEventListener('input', actualiserInfoRangGroupe);
+			document.getElementById('groupe').addEventListener('change', actualiserInfoRangGroupe);
+			document.getElementById('rang').form.addEventListener('reset', function () {
+				// Attendre que le navigateur ait rétabli les valeurs du formulaire.
+				setTimeout(actualiserInfoRangGroupe, 0);
+			});
+			document.querySelectorAll('input[name="reference"]').forEach(function (radio) {
+				radio.addEventListener('change', actualiserInfoRangGroupe);
+			});
+			actualiserInfoRangGroupe();
 		}
 	</script>
 	

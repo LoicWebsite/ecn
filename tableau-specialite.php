@@ -68,32 +68,23 @@
 
 	<?php
 		include "php/menu-questionnaire.php";
+		require_once "php/controleParametre.php";
 	?>
 	
-	<nav id="chemin">
-		<div class="row" style='margin-top:80px;'>
-			<div class="col-sm" aria-label="breadcrumb">
-			  <ol class="breadcrumb">
-				<li class="breadcrumb-item"><a href="choix-specialite-chu-celine-ecn.php"><i class="bi bi-house-door-fill"></i></a></li>
-				<li class="breadcrumb-item"><a href="#" onclick="questionnaire()">Critère</a></li>
-				<li class="breadcrumb-item active" aria-current="page">Spécialité</li>
-			  </ol>
-			</div>
-			<div class="col-sm">
-				<p style='padding:10px;'>
-					<button class="btn btn-primary btn-sm" onclick="liste()" title="Affichage des spécialités en liste"> en liste &nbsp; <i class="bi bi-list-ul" aria-hidden="true"></i></button>
-					&nbsp;&nbsp;&nbsp;<button class="btn btn-secondary btn-sm" onclick="" title="Affichage des spécialités en table" disabled> en tableau &nbsp; <i class="bi bi-table" aria-hidden="true"></i></button>
-				</p>
-			</div>
-			<div class="col-xl">
-			</div>
-		</div>
-	</nav>
+	<?php
+		include "php/fil-resultats.php";
+		$titrePage = "Résultats : spécialités";
+		include "php/entete-page.php";
+	?>
 
 	<div id="reponse" class="container">
-    	<h1 class="h5" style="text-align:left; margin-top:20px;">
-    		<a class="h5" data-toggle="collapse" aria-expanded="false" aria-controls="critere" href="#critere"><i id="symbole" class="bi bi-plus-circle-fill" aria-hidden="true"></i>&nbsp; Vos critères de choix...</a>
-		</h1>
+		<?php ob_start(); ?>
+		<p>
+			<button class="btn btn-primary btn-sm" onclick="liste()" title="Affichage des spécialités en liste">en liste &nbsp; <i class="bi bi-list-ul" aria-hidden="true"></i></button>
+			&nbsp; <button class="btn btn-secondary btn-sm" title="Affichage des spécialités en tableau" disabled>en tableau &nbsp; <i class="bi bi-table" aria-hidden="true"></i></button>
+		</p>
+		<div class="volet-criteres">
+			<button class="btn btn-light btn-block text-left d-flex justify-content-between align-items-center" type="button" data-toggle="collapse" data-target="#critere" aria-expanded="false" aria-controls="critere"><span>Vos critères de choix</span></button>
 		
 	<?php
 
@@ -120,13 +111,13 @@
 			echo "<li>durée de l'internat = <span class='critere'>" . getLibelleInternat($internat). "</span></li>";
 			echo "<li>lieu d'exercice = <span class='critere'>" . getLibelleLieu($lieu) . "</span></li>";
 			echo "<li>bénéfice net en libéral = <span class='critere'>" . getLibelleBenefice($benefice) . "</span></li>";
+			echo "<li>groupe de spécialités = <span class='critere'>" . getLibelleGroupe($groupe) . "</span></li>";
 			echo "</ul>";
 		echo "</div>";
 		echo "</div>";
 		echo "</div>\n";
-
-		// affichage du table des rangs
-		echo "<br/><div id='table'>";
+		echo "</div>\n";
+		$commandesResultats = ob_get_clean();
 
 		// initialisation des variables
 		$numeroRecord = 0;
@@ -178,12 +169,9 @@
 		$rangCespDisponible = $rangMode['available'];
 		$afficherDernierCesp = ($rangMode['mode'] === 'cesp');
 		$rangFilterExpression = getRangFilterExpression($cesp);
+		$where = $where . " AND " . getPostesDisponiblesCondition($cesp, $rang);
 		if ($cesp == "on") {
 			$where = $where . " AND COALESCE(rangPoste.CESP, 0) <> 0";
-		}
-
-		if (($rang <> "") and ($rang > 0) and ($rang <> "rangIndifferent")) {
-			$where = $where . " AND COALESCE(" . $rangFilterExpression . ", 0) >= '" . $rang ."'";
 		}
 
 		if (($lieu <> "") and ($lieu <> "lieuIndifferent")) {
@@ -193,6 +181,10 @@
 
 		if (($internat <> "") and ($internat <> "internatIndifferent") and ($internat > 0)) {
 			$where = $where . " AND DureeInternat = $internat";
+		}
+
+		if ($groupe <> "groupeIndifferent") {
+			$where = $where . " AND Groupe = '" . $groupe . "'";
 		}
 
 		if (($benefice <> "") and ($benefice <> "beneficeIndifferent")) {
@@ -205,6 +197,11 @@
 		// Agrégation par spécialité à l'année Poste/CESP choisie ; le dernier
 		// rang utilise séparément l'année résolue par getRangDisplayYear().
 
+		$whereSpecialite = $where;
+		if (($rang <> "") and ($rang > 0) and ($rang <> "rangIndifferent")) {
+			$whereSpecialite .= " AND COALESCE(" . $rangFilterExpression . ", 0) >= '" . $rang . "'";
+		}
+		$rangCespUtiliseEnRemplacement = false;
 		$sql = "SELECT rangPoste.CodeSpecialite AS CodeSpecialite,
 					SUM(COALESCE(rangPoste.Poste, 0)) AS Poste,
 					SUM(COALESCE(rangPoste.CESP, 0)) AS CESP
@@ -216,12 +213,13 @@
 					ON Specialite.CodeSpecialite = rangDernier.CodeSpecialite
 					AND rangDernier.CHU = rangPoste.CHU
 					AND rangDernier.Annee = :anneeReference
-				" . $where . " GROUP BY rangPoste.CodeSpecialite;";
+				" . $whereSpecialite . " GROUP BY rangPoste.CodeSpecialite;";
 
 		if ($debug) echo "SQL = " . $sql ."<br/>";
  		
 		// exécution de la requête
 		try {
+			$rangCespUtiliseEnRemplacement = hasRangCespRemplacement($db, $cesp, $rang, $anneePoste, $anneeReference, $where);
 			$stmt = $db->prepare($sql);
 			$stmt->execute([':anneePoste' => $anneePoste, ':anneeReference' => $anneeReference]);
 			$result = $stmt;
@@ -237,14 +235,10 @@
 			echo "Erreur SELECT Specialite : " . $erreur->getMessage();
 		}
 
-		// titre et entête de table
-		echo "<h2 class='h5' style='text-align:left'>" . count($listeSpecialite) ." spécialités correspondent à vos critères ";
-		if (($rang != 0) and ($rang != null)) {
- 			echo "pour le rang " . getLibelleRang($rang) . " en " . $reference;
- 		} elseif ($cesp == "on") {
- 			echo " en CESP ";
-  		}
-		echo "</h2><br/>";		
+		$nombreResultats = count($listeSpecialite);
+		$natureResultats = 'specialite';
+		include "php/resume-resultats.php";
+		echo $commandesResultats;
   		
 		if ($rangCespDisponible) {
 			$paramsModeRang = [
@@ -257,17 +251,25 @@
 				'cesp' => $cesp,
 				'lieu' => $lieu,
 				'internat' => $internat,
-				'benefice' => $benefice,
+				'benefice' => $benefice, 'groupe' => $groupe,
 				'depuis' => $depuis,
+				'origine' => $origine,
 			];
 			echo renderRangModeSelector($paramsModeRang, $rangMode['mode']);
 		}
+
+		echo "<p class='text-muted mb-2'>Sélectionnez <i class='bi bi-cursor-fill' aria-hidden='true'></i> une spécialité dans l&apos;en-tête pour voir ses CHU.";
+		if ((($rang != "rangIndifferent") and ($rang != null) and ($rang != 0)) or ($cesp == "on")) {
+			echo "<br/>En <span style='background-color:pink;'> &nbsp;rose </span>&nbsp; les Spécialités-CHU accessibles avec vos critères.";
+		}
+		echo "</p>";
+		echo "<div id='table'>";
 
 		// tableau
 		echo "<table class='table-hover table-bordered' style='width:100%;'>";
 		echo "<thead><tr>";
 		$libelleEnteteRang = $afficherDernierCesp ? "Rang dernier CESP " : "Rang dernier ";
-		echo "<th>" . $libelleEnteteRang . escapeHtml($anneeReference) . "<br/><i class='bi bi-info-circle-fill' data-toggle='tooltip' data-html='true' title='Cliquer sur une <strong>spécialité</strong> dans l&apos;entête du tableau pour voir le détail des CHU pour cette spécialité.<br>À partir de 2024, le rang limite est publié par groupe de spécialités.";
+		echo "<th>" . $libelleEnteteRang . escapeHtml($anneeReference) . "<br/><i class='bi bi-info-circle-fill' data-toggle='tooltip' data-html='true' title='Sélectionnez une <strong>spécialité</strong> dans l&apos;en-tête pour voir ses CHU.<br>À partir de 2024, le rang limite est publié par groupe de spécialités.";
 		if ($rangCespDisponible) {
 			echo "<br/>" . getRangModeTooltipDescription();
 		}
@@ -393,7 +395,7 @@
 						? escapeHtml($montant->format($dernier))
 						: "-";
 
-					if (($cespOk) and ($rangOk)) {
+					if (($cespOk) and ($rangOk) and postesDisponibles($tablePoste[$j][$i], $tableCESP[$j][$i], $cesp, $rang)) {
 						echo "<td style='background-color:pink;' " . $tooltip . $zoom . ">" . $valeurCellule . "</td>";					
 					} else {
 						echo "<td" . $tooltip . $zoom . ">" . $valeurCellule . "</td>";
@@ -409,13 +411,6 @@
 			var_dump($listeSpecialite);
 		}
 		echo "</tbody></table><br/>";
-		echo "<p>";
-  		if ((($rang != "rangIndifferent") and ($rang != null) and ($rang != 0)) or ($cesp == "on")) {
-  			echo "En <span style='background-color:pink;'> &nbsp;rose </span>&nbsp; les Spécialités-CHU accessibles avec vos critères.<br/>";	
-  		}
- 		echo "Cliquer &nbsp;<i class='bi bi-cursor-fill' aria-hidden='true'></i>&nbsp; sur une <strong>spécialité</strong> dans l&apos;entête du tableau pour voir le détail des CHU pour cette spécialité.";
-
-		echo "</p>";
 	?>
 	
 	</div>
@@ -424,9 +419,11 @@
 	<!-- retour en arrière vers le formulaire -->
 	<footer style='margin-top:40px; margin-bottom:80px;'>
 		<br/>
-		<p class=text-center>
-			<button class="btn btn-primary" onclick="questionnaire()">&larr; Retour aux critères</button>
-		</p>
+		<?php if ($origine !== 'accueil') { ?>
+		<p class="text-center"><button class="btn btn-primary btn-retour" onclick="questionnaire()">&larr; Retour aux critères</button></p>
+		<?php } ?>
+		<?php include "php/retour-classification.php"; ?>
+		<p class="text-center"><a class="retour-accueil" href="choix-specialite-chu-celine-ecn.php">&larr; Retour à l'accueil</a></p>
 	</footer>
 
 	<?php
@@ -448,9 +445,9 @@
 		function liste() {
 			<?php
 				if ($depuis == 'detail') {
-					echo "window.location.href=" . json_encode(buildSafeUrl('detail-specialite-questionnaire.php', array_merge(['code' => $code, 'rang' => $rang, 'reference' => $reference, 'type' => $type, 'cesp' => $cesp, 'lieu' => $lieu, 'internat' => $internat, 'benefice' => $benefice, 'depuis' => 'detail'], getRangModeQueryParam($rangMode['mode']))) ) . ";";
+					echo "window.location.href=" . json_encode(buildSafeUrl('detail-specialite-questionnaire.php', array_merge(['code' => $code, 'rang' => $rang, 'reference' => $reference, 'type' => $type, 'cesp' => $cesp, 'lieu' => $lieu, 'internat' => $internat, 'benefice' => $benefice, 'groupe' => $groupe, 'depuis' => 'detail', 'origine' => $origine], getRangModeQueryParam($rangMode['mode']))) ) . ";";
 				} else {
-					echo "window.location.href=" . json_encode(buildSafeUrl('liste-specialite.php', array_merge(['code' => $code, 'rang' => $rang, 'reference' => $reference, 'type' => $type, 'cesp' => $cesp, 'lieu' => $lieu, 'internat' => $internat, 'benefice' => $benefice, 'depuis' => 'detail'], getRangModeQueryParam($rangMode['mode']))) ) . ";";
+					echo "window.location.href=" . json_encode(buildSafeUrl('liste-specialite.php', array_merge(['code' => $code, 'rang' => $rang, 'reference' => $reference, 'type' => $type, 'cesp' => $cesp, 'lieu' => $lieu, 'internat' => $internat, 'benefice' => $benefice, 'groupe' => $groupe, 'depuis' => 'detail', 'origine' => $origine], getRangModeQueryParam($rangMode['mode']))) ) . ";";
 				}
 			?>
 		}
@@ -458,7 +455,7 @@
 		// pour retourner en arrière sur le questionnaire
 		function questionnaire() {
 			<?php
-				echo "window.location.href=" . json_encode(buildSafeUrl('questionnaire-choix-specialite.php', ['code' => $code, 'rang' => $rang, 'reference' => $reference, 'type' => $type, 'cesp' => $cesp, 'lieu' => $lieu, 'internat' => $internat, 'benefice' => $benefice])) . ";";
+				echo "window.location.href=" . json_encode(buildSafeUrl('questionnaire-choix-specialite.php', ['code' => $code, 'rang' => $rang, 'reference' => $reference, 'type' => $type, 'cesp' => $cesp, 'lieu' => $lieu, 'internat' => $internat, 'benefice' => $benefice, 'groupe' => $groupe, 'origine' => $origine])) . ";";
 			?>
 		}
 
@@ -466,20 +463,11 @@
 		function zoom(code) {
 			$('[data-toggle="tooltip"]').tooltip('hide')
 			<?php
-				$baseZoomSpecialite = buildSafeUrl('detail-specialite-questionnaire.php', array_merge(['code' => $code, 'rang' => $rang, 'reference' => $reference, 'type' => $type, 'cesp' => $cesp, 'lieu' => $lieu, 'internat' => $internat, 'benefice' => $benefice, 'depuis' => 'tableau'], getRangModeQueryParam($rangMode['mode'])));
+				$baseZoomSpecialite = buildSafeUrl('detail-specialite-questionnaire.php', array_merge(['code' => $code, 'rang' => $rang, 'reference' => $reference, 'type' => $type, 'cesp' => $cesp, 'lieu' => $lieu, 'internat' => $internat, 'benefice' => $benefice, 'groupe' => $groupe, 'depuis' => 'tableau', 'origine' => $origine], getRangModeQueryParam($rangMode['mode'])));
 				echo "window.location.href=" . json_encode($baseZoomSpecialite) . " + '&code=' + encodeURIComponent(code);";
 			?>
 		}
 	</script>
 	
-	<!-- gestion du symbole + et - -->
-	<script>		
-		$('#critere').on('show.bs.collapse', function () {
-			$("#symbole").toggleClass('fa-plus-circle fa-minus-circle');
-		})
-		$('#critere').on('hide.bs.collapse', function () {
-			$("#symbole").toggleClass('fa-minus-circle fa-plus-circle');
-		})
-	</script>
   </body>
 </html>
