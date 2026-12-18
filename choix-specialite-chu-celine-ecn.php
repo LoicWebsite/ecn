@@ -16,14 +16,70 @@
 
     <title>Choisir sa spécialité et son CHU après les EDN-ECOS | Simulateur indépendant</title>
 
+	<!-- Open Graph / Facebook / LinkedIn / Discord -->
 	<meta property="og:title" content="Choisir sa spécialité et son CHU après les EDN-ECOS" />
-	<meta property="og:description" content="Simulateur indépendant : spécialités et CHU accessibles selon votre rang, rangs limites du Journal Officiel et évolution des postes." />
+	<meta property="og:description" content="Simulateur indépendant : spécialités et CHU accessibles selon votre rang EDN-ECOS, rangs limites du Journal Officiel et évolution des postes. Données démographiques et historiques depuis 2017." />
 	<meta property="og:type" content="website" />
 	<meta property="og:url" content="https://loic.website/ECN/choix-specialite-chu-celine-ecn.php" />
 	<meta property="og:site_name" content="Simulateur choix spécialités EDN-ECOS" />
 	<meta property="og:image" content="https://loic.website/ECN/image/interne.jpg" />
 	<meta property="og:image:type" content="image/jpeg" />
 	<meta property="og:image:alt" content="Choix de spécialité d'internat" />
+	<meta property="og:locale" content="fr_FR">
+
+	<!-- Twitter Card -->
+	<meta name="twitter:card" content="summary_large_image">
+	<meta name="twitter:url" content="https://loic.website/ECN/">
+	<meta name="twitter:title" content="Choisir sa spécialité et son CHU après les EDN-ECOS">
+	<meta name="twitter:description" content="Simulateur indépendant : spécialités et CHU accessibles selon votre rang EDN-ECOS, rangs limites du Journal Officiel et évolution des postes. Données démographiques et historiques depuis 2017.">
+	<meta name="twitter:image" content="https://loic.website/ECN/image/interne.jpg">
+
+	<!-- Schema.org JSON-LD -->
+	<script type="application/ld+json">
+	{
+	"@context": "https://schema.org",
+	"@graph": [
+		{
+		"@type": "WebSite",
+		"@id": "https://loic.website/ECN/#website",
+		"url": "https://loic.website/ECN/",
+		"name": "Simulateur EDN / ECOS et Statistiques Médicales",
+		"description": "Outil gratuit pour aider les étudiants en médecine à préparer les EDN-ECOS : simulateur de choix de spécialités et de CHU par rang, démographie médicale et données historiques.",
+		"inLanguage": "fr-FR",
+		"author": {
+			"@type": "Person",
+			"name": "Loïc"
+		}
+		},
+		{
+		"@type": "Dataset",
+		"@id": "https://loic.website/ECN/#dataset",
+		"name": "Données historiques et démographiques EDN-ECOS (2017-2026)",
+		"description": "Statistiques des choix de spécialités, rangs limites et données de démographie médicale issus des examens nationaux (EDN-ECOS) depuis 2017.",
+		"url": "https://loic.website/ECN/",
+		"license": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+		"inLanguage": "fr-FR",
+		"temporalCoverage": "2017/2026",
+		"isAccessibleForFree": true,
+		"creator": {
+			"@type": "Person",
+			"name": "Loïc"
+		},
+		"keywords": [
+			"EDN",
+			"ECOS",
+			"médecine",
+			"simulateur",
+			"rang limite",
+			"dernier admis",
+			"spécialités médicales",
+			"CHU",
+			"démographie médicale"
+		]
+		}
+	]
+	}
+	</script>
 
 	<?php
 		// styles nécessaires à l'application (bootstrap + fontawasome + ECN)
