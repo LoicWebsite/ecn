@@ -159,11 +159,8 @@
 	</section>
 
 	<section id="initiatives-benevoles" class="container ancre">
-		<h2 class="h5 mt-5 mb-3">Ils aident aussi bénévolement les étudiants</h2>
+		<h2 class="h5 mt-5 mb-3">Une autre ressource pour les étudiants</h2>
 		<ul>
-			<li>
-				<a href="https://revedn.fr/" target="_blank" rel="noopener noreferrer"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> RevEDN</a> : plateforme gratuite et sans publicité pour organiser le suivi de ses révisions sur les 367 items de l'EDN, générer un planning et suivre sa progression.
-			</li>
 			<li>
 				<a href="https://picat.fr/blog.html" target="_blank" rel="noopener noreferrer"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Le Blog de Léo Picat</a> : retour d'expérience et conseils méthodologiques pour l'externat, les EDN et les ECOS, avec notamment un paquet de cartes de révision Anki en libre accès.
 			</li>
