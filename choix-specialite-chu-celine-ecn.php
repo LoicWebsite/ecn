@@ -22,7 +22,12 @@
 	<meta property="og:type" content="website" />
 	<meta property="og:url" content="https://loic.website/ECN/choix-specialite-chu-celine-ecn.php" />
 	<meta property="og:site_name" content="Simulateur choix spécialités EDN-ECOS" />
-	<meta property="og:image" content="https://loic.website/ECN/image/interne.jpg" />
+	<meta property="og:image" content="https://loic.website/ECN/image/ecn.webp" />
+<!-- 
+	<meta property="og:image:width" content="1200" />
+	<meta property="og:image:height" content="630" />
+ -->
+
 	<meta property="og:image:type" content="image/jpeg" />
 	<meta property="og:image:alt" content="Choix de spécialité d'internat" />
 	<meta property="og:locale" content="fr_FR">
@@ -32,7 +37,7 @@
 	<meta name="twitter:url" content="https://loic.website/ECN/">
 	<meta name="twitter:title" content="Choisir sa spécialité et son CHU après les EDN-ECOS">
 	<meta name="twitter:description" content="Simulateur indépendant : spécialités et CHU accessibles selon votre rang EDN-ECOS, rangs limites du Journal Officiel et évolution des postes. Données démographiques et historiques depuis 2017.">
-	<meta name="twitter:image" content="https://loic.website/ECN/image/interne.jpg">
+	<meta name="twitter:image" content="https://loic.website/ECN/image/ecn.webp">
 
 	<!-- Schema.org JSON-LD -->
 	<script type="application/ld+json">
